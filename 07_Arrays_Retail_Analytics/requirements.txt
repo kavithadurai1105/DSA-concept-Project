@@ -1,0 +1,2 @@
+# Python 3.10+ standard library for CSV and synthetic demos.
+# Optional for reading the original XLSX workbook: pip install openpyxl

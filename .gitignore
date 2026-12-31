@@ -1,0 +1,22 @@
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.ipynb_checkpoints/
+.env
+.env.*
+!.env.example
+# Local datasets and downloads (keep reproducible small fixtures/generators)
+**/data/raw/
+**/data/downloads/
+*.xlsx
+*.zip
+# OS/editor generated files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

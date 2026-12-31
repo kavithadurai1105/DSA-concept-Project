@@ -1,0 +1,5 @@
+Descending synthetic daily balances; median of three runs, milliseconds.
+n,scan_ms,stack_ms
+250,5.325,0.032
+1000,95.408,0.138
+2500,514.399,0.366

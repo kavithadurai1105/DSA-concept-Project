@@ -1,0 +1,7 @@
+1000 tokens | build 0.007370s | 150 prefix queries scan 0.021039s trie 0.001013s | 20.77x
+10000 tokens | build 0.133119s | 150 prefix queries scan 0.256145s trie 0.001497s | 171.07x
+30000 tokens | build 0.899324s | 150 prefix queries scan 0.760222s trie 0.002690s | 282.59x
+naive pattern search: 0.015712s
+kmp pattern search: 0.012769s
+rabin_karp pattern search: 0.061365s
+z_search pattern search: 0.050656s

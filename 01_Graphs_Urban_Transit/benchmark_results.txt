@@ -1,0 +1,4 @@
+Synthetic sparse graph; same query; median of five runs; seconds
+ 100 vertices | scan 0.001197s | heap 0.000186s | ratio 6.43x
+ 500 vertices | scan 0.026937s | heap 0.001010s | ratio 26.67x
+1000 vertices | scan 0.106827s | heap 0.002022s | ratio 52.84x
