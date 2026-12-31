@@ -1,6 +1,6 @@
 # Industrial Inventory & Parts Hierarchy System
 
-**Status:** Runnable educational portfolio project; simulated manufacturing data, no production deployment.
+**Status:** Runnable portfolio prototype; simulated manufacturing data, no production deployment.
 
 ## Business problem
 
@@ -43,18 +43,19 @@ Generated CSVs are stored in data/synthetic/ and may be recreated. --generate in
 | bom.csv | sku | foreign key into inventory |
 | bom.csv | quantity | strictly positive integer units per parent |
 
-The loader validates references, duplicates, quantities and root uniqueness and detects cycles. A repeated SKU is allowed because the occurrence ID models its distinct place in the assembly.
+The loader validates CSV schemas and row widths, references, duplicates, quantities and root uniqueness, and detects cycles in linear time. A custom data path must contain both CSV files unless generation is explicitly requested. A repeated SKU is allowed because the occurrence ID models its distinct place in the assembly.
 
-## Explain, implement, run, analyse
+## Implementation details
 
 ### 1. Ordered lookup: binary search tree vs AVL
 
 A node stores a key, value, two child pointers and height. BST left keys are smaller and right keys larger. Insert and delete preserve that invariant and update heights. AVL additionally maintains a balance factor of -1, 0 or +1; left-left, right-right, left-right and right-left violations trigger rotations. The four traversals expose different views of the same binary tree: inorder (sorted), preorder (parent first), postorder (children first), level order (breadth first). Depth counts edges from root, height counts nodes on longest branch.
 
-Try:
+Example API usage:
 
 ```python
 from trees import SearchTree, height
+
 t = SearchTree(avl=True)
 for k in [30, 10, 20]:
     t.insert(k, str(k))
@@ -70,16 +71,16 @@ Sort inventory by SKU once; ranges are half-open positional intervals [left,righ
 
 ### 3. BOM occurrence hierarchy
 
-The BOM is a general rooted tree, separate from the binary search tree index. Parent IDs encode occurrences, not product identities. Lowest common ancestor finds the shared assembly containing two components. Post-order tree DP recursively multiplies quantities and aggregates demands for leaves by original SKU. For procurement costs it deliberately excludes intermediate assembly labor and purchased-assembly costs; it also does not reserve stock. Shortages flag aggregate leaf requirements greater than on-hand stock.
+The BOM is a general rooted tree, separate from the binary search tree index. Parent IDs encode occurrences, not product identities. Lowest common ancestor finds the shared assembly containing two components. Iterative post-order tree DP multiplies quantities and aggregates demands for leaves by original SKU. For procurement costs it deliberately excludes intermediate assembly labor and purchased-assembly costs; it also does not reserve stock. Shortages report the unit deficit relative to original on-hand stock; the separate index update is a simulation and does not alter the original snapshot.
 
-Verified sample output from seed 42:
+Verified output from `python main.py --generate` (seed 42):
 
 ```text
-Synthetic SKU count: 2000; BOM occurrences: 31
+Generated synthetic dataset; SKU count: 2000; BOM occurrences: 31
 AVL height: 11; SKU 10: COMP-00010
 Stock total for first 100 SKUs after simulated +10 update: 96552 (Fenwick: 96552)
 Assembly leaf procurement cost: 1140426 cents; distinct leaf SKUs: 11
-Leaf shortages: {}
+Leaf unit shortages (original stock): {}
 ```
 
 ### 4. DP companion implementations
@@ -103,8 +104,8 @@ The core project uses tree DP for material rollup. The companion module covers m
 
 ## Validation and benchmark
 
-13 unittest cases passed on Python 3.12, including all four AVL rotation patterns, post-deletion balance checks, randomized range-update agreement, BOM repeated-SKU aggregation, cycle rejection, data roundtrip and DP examples. The benchmark uses the same seeded data and 2,000 ranges for each method, validates identical results, then reports median of five runs. Build costs are timed separately because index creation is not free. The observed timings in benchmark_results.txt depend on Python version, CPU and workload; they are **not** guaranteed speedups in production. For few short queries, plain list scans may outperform an index.
+16 unittest cases passed on Python 3.12, including all four AVL rotation patterns, post-deletion balance checks, randomized range-update agreement, BOM repeated-SKU aggregation, cycle rejection, data roundtrip, malformed CSV rejection, deep hierarchy processing, custom path and shortage reporting, and DP examples. The benchmark uses the same seeded data and 2,000 ranges for each method, validates identical results, then reports median of five runs. Build costs are timed separately because index creation is not free. The observed timings in benchmark_results.txt depend on Python version, CPU and workload; they are **not** guaranteed speedups in production. For a small number of short queries, plain list scans may outperform an index. The static prefix-sum baseline supports O(1) queries after O(n) construction, but individual stock updates require O(n) work; the tree indexes support O(log n) updates. This benchmark measures read-only queries, not mixed workloads.
 
 ## Limitations
 
-in-memory and single-threaded; recursive unbalanced BST/deep BOM can exceed Python recursion limits, no persistence or concurrency; stock updates are simulations; no purchase-order optimization, labor costs, reservation or production control. Always validate real source data and business requirements before adopting these algorithms.
+In-memory and single-threaded; recursive unbalanced BST operations can exceed Python recursion limits, no persistence or concurrency; stock updates are simulations; no purchase-order optimization, labor costs, reservation or production control. Production adoption requires source-data verification, business-rule validation, persistence and concurrency safeguards.

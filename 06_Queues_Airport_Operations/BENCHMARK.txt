@@ -1,4 +1,4 @@
 Repeated FIFO removal; median of five identical workloads
-1000 records: list.pop(0)=0.000084s deque.popleft=0.000035s
-10000 records: list.pop(0)=0.010197s deque.popleft=0.001017s
-30000 records: list.pop(0)=0.094530s deque.popleft=0.001899s
+1000 records: list.pop(0)=0.000085s deque.popleft=0.000034s
+10000 records: list.pop(0)=0.007045s deque.popleft=0.000392s
+30000 records: list.pop(0)=0.087251s deque.popleft=0.001187s

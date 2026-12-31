@@ -2,7 +2,7 @@
 
 **Advanced Python Data Structures & Algorithms | Industry-focused engineering portfolio**
 
-This repository contains nine independent Python projects, each centered on a different data structure and integrating relevant algorithms and engineering trade-offs. The goal is to go beyond isolated textbook demonstrations: define a business problem, validate data, implement core algorithms, test edge cases, compare alternatives and document limitations.
+This repository contains nine independent Python projects, each centered on a different data structure and integrating relevant algorithms and engineering trade-offs. Each implementation addresses a defined business problem, validates inputs, compares alternative approaches and documents its constraints.
 
 ## Project index
 
@@ -18,7 +18,7 @@ This repository contains nine independent Python projects, each centered on a di
 | 8 | [Stacks — Financial Formula Validation](08_Stacks_Financial_Engine/README.md) | Parsing, operator precedence and evaluation |
 | 9 | [Linked Lists — Logistics Dispatch Route Manager](09_Linked_Lists_Logistics/README.md) | Route editing, linked-list operations and recursion |
 
-The [syllabus coverage guide](SYLLABUS.md) maps the nine data structures and eight algorithm categories to the projects, including separately labeled companion exercises for concepts that do not naturally fit a business feature. Each project has its own source code, learning documentation, tests and benchmark runner.
+The [algorithm coverage reference](SYLLABUS.md) maps the nine data structures and eight algorithm categories to the projects, including standalone reference implementations where an algorithm does not belong in the core business workflow. Each project has its own source code, technical documentation, tests and benchmark runner.
 
 ## Quick start
 
@@ -45,14 +45,26 @@ To rerun benchmarks across all projects:
 python verify_all.py --benchmarks
 ```
 
+## Code quality checks
+
+The runtime demos and tests use the standard library. To run the optional formatter and linter used for this repository:
+
+```bash
+python -m pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+```
+
+The repository configuration targets Python 3.10 and newer.
+
 ## Data and reproducibility
 
 The project guides document public-data sources and local loaders where available. Where proprietary workflows or convenient public datasets are unavailable, the demonstrations use clearly labeled deterministic synthetic data. Small fixtures support repeatable tests; large raw data and personal records are not committed. Read each project's data contract and limitations before interpreting its output.
 
-Benchmarks compare defined workloads on the same inputs. Recorded timings are machine-specific examples, not guarantees of performance in production. The projects are educational prototypes and simulations, not production deployments.
+Benchmarks compare defined workloads on the same inputs. Recorded timings are machine-specific examples, not guarantees of performance in production. The projects are reproducible prototypes and simulations, not production deployments.
 
 ## Engineering validation
 
 Each project documents its business problem, input data, design choices, complexity and trade-offs. The demos, unit tests and benchmarks provide reproducible checks for the implementations.
 
-See [Verification results](VERIFICATION.md) for executed checks. The portfolio is designed as a foundation for practical Python and AI/ML engineering work;
+See [Verification results](VERIFICATION.md) for executed checks. The portfolio demonstrates practical Python implementation, algorithm selection and evaluation.

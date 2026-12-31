@@ -1,4 +1,4 @@
 Synthetic same-workload union benchmark, median of 5 runs
-n=500, edges=1499: relabel=0.011860s DSU=0.001995s
-n=2000, edges=5999: relabel=0.265117s DSU=0.006181s
-n=5000, edges=14999: relabel=1.666745s DSU=0.015738s
+n=500, edges=1499: relabel=0.009876s DSU=0.000736s
+n=2000, edges=5999: relabel=0.259426s DSU=0.005000s
+n=5000, edges=14999: relabel=1.465556s DSU=0.013816s

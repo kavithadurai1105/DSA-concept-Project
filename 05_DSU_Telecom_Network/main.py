@@ -1,5 +1,7 @@
 """Telecom network expansion planning using disjoint sets and spanning forests."""
+
 from __future__ import annotations
+
 import argparse
 import csv
 import heapq
@@ -17,6 +19,7 @@ class Link:
 
 class DisjointSet:
     """Path halving and selectable union-by-rank or union-by-size."""
+
     def __init__(self, n: int, strategy: str = "size"):
         if n < 0 or strategy not in ("rank", "size"):
             raise ValueError("Invalid size or union strategy")
@@ -51,11 +54,16 @@ class DisjointSet:
 
 class NaiveComponents:
     """Eager relabeling implementation for a same-workload comparison."""
+
     def __init__(self, n: int):
+        if n < 0:
+            raise ValueError("Invalid size")
         self.ids = list(range(n))
         self.components = n
 
     def union(self, a: int, b: int) -> bool:
+        if not (0 <= a < len(self.ids) and 0 <= b < len(self.ids)):
+            raise ValueError("Node out of range")
         x, y = self.ids[a], self.ids[b]
         if x == y:
             return False
@@ -112,7 +120,7 @@ def prim(n: int, links: list[Link]) -> tuple[list[Link], int, int]:
 def cycle_count(n: int, links: list[Link]) -> tuple[int, int]:
     check_links(n, links)
     sets = DisjointSet(n)
-    redundant = sum(not sets.union(l.source, l.target) for l in links)
+    redundant = sum(not sets.union(link.source, link.target) for link in links)
     return redundant, sets.components
 
 
@@ -134,7 +142,17 @@ def load_links(path: Path) -> list[Link]:
         reader = csv.DictReader(f)
         if not {"cost", "source", "target"}.issubset(reader.fieldnames or ()):
             raise ValueError("Expected columns: source,target,cost")
-        return [Link(int(r["cost"]), int(r["source"]), int(r["target"])) for r in reader]
+        links = []
+        for row in reader:
+            try:
+                links.append(
+                    Link(int(row["cost"]), int(row["source"]), int(row["target"]))
+                )
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"Invalid integer link data at CSV line {reader.line_num}"
+                ) from exc
+        return links
 
 
 def main() -> None:
@@ -143,14 +161,23 @@ def main() -> None:
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    edges = load_links(args.csv) if args.csv else synthetic_links(args.nodes, args.nodes * 3, args.seed)
+    edges = (
+        load_links(args.csv)
+        if args.csv
+        else synthetic_links(args.nodes, args.nodes * 3, args.seed)
+    )
     forest, cost, groups = kruskal(args.nodes, edges)
     _, prim_cost, prim_groups = prim(args.nodes, edges)
     redundancy, _ = cycle_count(args.nodes, edges)
-    assert (cost, groups) == (prim_cost, prim_groups)
-    print(f"Data: {'user CSV' if args.csv else 'synthetic candidates (not real infrastructure)'}")
+    if (cost, groups) != (prim_cost, prim_groups):
+        raise RuntimeError("Prim and Kruskal forest results disagree")
+    print(
+        f"Data: {'user CSV' if args.csv else 'synthetic candidates (not real infrastructure)'}"
+    )
     print(f"Sites: {args.nodes}; candidate links: {len(edges)}; components: {groups}")
-    print(f"Selected links: {len(forest)}; total cost units: {cost}; redundant candidates: {redundancy}")
+    print(
+        f"Selected links: {len(forest)}; total cost units: {cost}; redundant candidates: {redundancy}"
+    )
     print("Independent Prim cross-check passed.")
 
 

@@ -4,7 +4,7 @@
 
 A static schedule-based analysis engine for route choice, reachability and disruption scenarios. It demonstrates why fewer stops does not necessarily mean lower running time.
 
-## Business question
+## Operational problem
 
 An operator needs to compare route choices and estimate which stops become unreachable when a node is blocked. An unordered list of station names cannot answer these relationship-based queries. Model each GTFS platform ID as a vertex and adjacent scheduled stop records as directed edges weighted by running seconds. Build a graph once, then answer multiple route scenarios.
 
@@ -35,7 +35,7 @@ python main.py --gtfs gtfs_subway.zip --route A --list-stops
 python main.py --gtfs gtfs_subway.zip --route A --origin STOP_ID --target STOP_ID --block BLOCKED_ID
 ~~~
 
-Use actual platform IDs from the first command. The optional `--service` argument selects a specific `service_id` from `trips.txt`.
+Use actual platform IDs from the first command. For custom origin/target queries, node removal is opt-in via `--block`; omit the flag to run a baseline route query. The optional `--service` argument selects a specific `service_id` from `trips.txt`.
 
 | Source CSV inside ZIP | Required fields | Type and purpose |
 | --- | --- | --- |
@@ -45,14 +45,14 @@ Use actual platform IDs from the first command. The optional `--service` argumen
 
 ### Verified public feed sample
 
-On 2026-12-31, the official regular subway ZIP downloaded successfully to a temporary local path (5,606,305 bytes). Its `feed_info.txt` identified *MTA New York City Transit*, language EN, service window 2026-11-01 to 2027-05-15, version `20261028-fall-2026-pick-with-long-term-supplements`. The actual command `python main.py --gtfs gtfs.zip --route A --list-stops` produced 940 loaded trips, 131 vertices, 149 directed edges, 2 weak components, 131 strongly connected components and 0 invalid records/segments. Example platform IDs: A02S (Inwood-207 St), A03S (Dyckman St), A05S (190 St). This validates real-feed ingestion, not real-time routing or complete schedule compatibility. The raw ZIP was removed afterward.
+On 2026-12-31, the official regular subway ZIP downloaded successfully to a temporary local path (5,606,305 bytes). Its `feed_info.txt` identified *MTA New York City Transit*, language EN, service window 2026-11-01 to 2027-05-15, version `20261028-fall-2026-pick-with-long-term-supplements`. The actual command `python main.py --gtfs gtfs.zip --route A --list-stops` produced 940 loaded trips, 131 vertices, 149 directed edges, 2 weak components, 131 strongly connected components and 0 validation issues. Example platform IDs: A02S (Inwood-207 St), A03S (Dyckman St), A05S (190 St). The stricter validation implemented in the subsequent audit was rerun against the official route A feed and returned the same counts with zero validation issues. This validates real-feed ingestion, not real-time routing or complete schedule compatibility. The raw ZIP was removed afterward.
 
-Record counts depend on the downloaded snapshot, so the CLI prints loaded trip, vertex, edge and invalid-record counts. It streams each CSV directly from ZIP and groups selected stop-time rows by trip. The grouping step consumes memory proportional to selected records; restrict the route/service when necessary.
+Record counts depend on the downloaded snapshot, so the CLI prints loaded trip, vertex, edge and validation-issue counts. It streams each CSV directly from ZIP and groups selected stop-time rows by trip. The grouping step consumes memory proportional to selected records; restrict the route/service when necessary.
 
 ### Engineering decisions
 
-1. Validate required headers, duplicate/unknown IDs, numeric sequences and times. A GTFS time such as 25:10:00 is 90,600 seconds after the service-day origin. A generic wall-clock parser would fail.
-2. Group records by trip and sort numerically by stop_sequence; never connect neighboring lines across trips. Omit a trip with a malformed stop observation rather than invent a connection. Flag negative durations instead of taking absolute values.
+1. Validate required headers, duplicate/unknown IDs, numeric sequences and times. The validation-issue count includes malformed stop-time records, unknown trip references, missing or incomplete selected trips, duplicate sequences and negative segment durations; it is not a count of unique affected trips. A GTFS time such as 25:10:00 is 90,600 seconds after the service-day origin. A generic wall-clock parser would fail.
+2. Group records by trip and sort numerically by stop_sequence; never connect neighboring lines across trips. Omit a trip with a malformed stop observation or fewer than two records rather than invent a connection. Flag negative durations instead of taking absolute values.
 3. Add each ordered hop, retaining minimum observed scheduled running seconds for repeated edges. Unlike station names, IDs distinguish physically different platforms. Do not infer free transfers or reverse travel.
 4. Use breadth-first search (BFS) for minimum hop count and heap-backed Dijkstra for lowest estimated nonnegative cost. Both return the path or an empty path and infinite cost for unreachable destinations.
 5. Rebuild the graph without blocked vertices and compare reachability from the same origin; separate newly unreachable from previously unreachable and removed nodes.
@@ -80,7 +80,7 @@ Let V be vertices and E stored directed adjacency entries.
 | Bellman–Ford | Signed weights, reachable negative cycle detection | O(VE) | O(V+E) |
 | Floyd–Warshall | All-pairs shortest path, negative cycle detection | O(V³) | O(V²) |
 
-Directed/undirected and weighted/unweighted graph options, adjacency conversion, Tarjan, Kosaraju, cycle checks, topological sort (Kahn and DFS), bipartite check, Bellman–Ford and Floyd–Warshall are reusable functions with companion tests. Tarjan's recursive reference is suitable for smaller graphs because Python has a recursion limit; the iterative Kosaraju version is used in the transit CLI. Negative weights and dependency DAGs are separate companion examples, not invented transit times.
+Directed/undirected and weighted/unweighted graph options, adjacency conversion, Tarjan, Kosaraju, cycle checks, topological sort (Kahn and DFS), bipartite check, Bellman–Ford and Floyd–Warshall are reusable functions with companion tests. Tarjan's recursive reference is suitable for smaller graphs because Python has a recursion limit; the iterative Kosaraju version is used in the transit CLI. Signed weights and dependency DAGs are supported by the generic graph module; neither is used as a transit running-time model.
 
 ## Benchmark
 
@@ -94,5 +94,3 @@ Run `python benchmark.py` to compare the same route query on deterministic spars
 - `test_project.py`: standard-library unit tests, including zipped fixture
 - `benchmark.py`: reproducible same-query benchmark
 - `benchmark_results.txt`: actual measured example
-
-Status: Runnable demonstration and tested graph/loader components. Real dataset ingestion is supported as an explicit local input.

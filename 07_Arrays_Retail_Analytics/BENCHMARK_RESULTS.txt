@@ -1,9 +1,9 @@
 3.12.16 Linux
 SYNTHETIC: 11066 rows; 729 days; 4000 identical queries/batch adjustments
-aggregation (including synthetic generation): 165.2744 ms median (5 runs)
-prefix build: 0.0665 ms median (5 runs)
-range scan: 82.5415 ms median (5 runs)
-prefix query: 1.3531 ms median (5 runs)
-naive batch adjustment: 86.8283 ms median (5 runs)
-difference array batch: 1.5698 ms median (5 runs)
+aggregation (including synthetic generation): 194.8711 ms median (5 runs)
+prefix build: 0.0703 ms median (5 runs)
+range scan: 81.6851 ms median (5 runs)
+prefix query: 1.3282 ms median (5 runs)
+naive batch adjustment: 84.3399 ms median (5 runs)
+difference array batch: 1.0289 ms median (5 runs)
 All output equivalence assertions passed.

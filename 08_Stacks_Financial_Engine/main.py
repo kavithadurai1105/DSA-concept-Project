@@ -1,15 +1,25 @@
 """Safe arithmetic engine for financial formula validation (not financial advice)."""
+
 from __future__ import annotations
 
 import argparse
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from decimal import Decimal, DecimalException, localcontext
-from typing import Iterable, Sequence
+from decimal import (
+    Context,
+    Decimal,
+    DecimalException,
+    DivisionByZero,
+    InvalidOperation,
+    Overflow,
+    localcontext,
+)
 
-TOKEN = re.compile(r"\s*(?:(\d+(?:\.\d*)?|\.\d+)|([A-Za-z_]\w*)|([()+\-*/]))")
-OPS = {"+": (1, 2), "-": (1, 2), "*": (2, 2), "/": (2, 2),
-       "u+": (3, 1), "u-": (3, 1)}
+NUMBER = re.compile(r"[0-9]+(?:\.[0-9]*)?|\.[0-9]+")
+IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
+TOKEN = re.compile(r"\s*(?:([0-9]+(?:\.[0-9]*)?|\.[0-9]+)|([A-Za-z_]\w*)|([()+\-*/]))")
+OPS = {"+": (1, 2), "-": (1, 2), "*": (2, 2), "/": (2, 2), "u+": (3, 1), "u-": (3, 1)}
 
 
 class FormulaError(ValueError):
@@ -70,7 +80,9 @@ def infix_to_postfix(source: str) -> list[str]:
             precedence = OPS[token][0]
             while operators and operators[-1] in OPS:
                 top = OPS[operators[-1]][0]
-                if top > precedence or (top == precedence and not token.startswith("u")):
+                if top > precedence or (
+                    top == precedence and not token.startswith("u")
+                ):
                     output.append(operators.pop())
                 else:
                     break
@@ -102,6 +114,8 @@ def postfix_to_prefix(tokens: Iterable[str]) -> list[str]:
     stack: list[Node] = []
     for token in tokens:
         arity = OPS[token][1] if token in OPS else 0
+        if not arity and not (NUMBER.fullmatch(token) or IDENTIFIER.fullmatch(token)):
+            raise FormulaError(f"invalid operand: {token}")
         if len(stack) < arity:
             raise FormulaError("missing operand")
         children = tuple(stack[-arity:]) if arity else ()
@@ -119,12 +133,12 @@ def postfix_to_prefix(tokens: Iterable[str]) -> list[str]:
 
 
 def operand(token: str, variables: dict[str, Decimal]) -> Decimal:
-    if token in variables:
+    if IDENTIFIER.fullmatch(token) and token in variables:
         value = variables[token]
         if not isinstance(value, Decimal):
             raise FormulaError("variables must be Decimal")
     else:
-        if not re.fullmatch(r"\d+(?:\.\d*)?|\.\d+", token):
+        if not NUMBER.fullmatch(token):
             raise FormulaError(f"unknown operand: {token}")
         value = Decimal(token)
     if not value.is_finite():
@@ -149,13 +163,15 @@ def calculate(op: str, args: Sequence[Decimal]) -> Decimal:
     raise FormulaError(f"unknown operator {op}")
 
 
-def evaluate_tokens(tokens: Iterable[str], variables: dict[str, Decimal],
-                    *, prefix: bool = False) -> Decimal:
+def evaluate_tokens(
+    tokens: Iterable[str], variables: dict[str, Decimal], *, prefix: bool = False
+) -> Decimal:
     stack: list[Decimal] = []
     ordered = reversed(list(tokens)) if prefix else tokens
     try:
-        with localcontext() as ctx:
-            ctx.prec = 28
+        with localcontext(
+            Context(prec=28, traps=[DivisionByZero, InvalidOperation, Overflow])
+        ):
             for token in ordered:
                 if token not in OPS:
                     stack.append(operand(token, variables))
@@ -167,7 +183,10 @@ def evaluate_tokens(tokens: Iterable[str], variables: dict[str, Decimal],
                 del stack[-arity:]
                 if prefix:
                     args.reverse()
-                stack.append(calculate(token, args))
+                result = calculate(token, args)
+                if not result.is_finite():
+                    raise FormulaError("nonfinite arithmetic result")
+                stack.append(result)
     except DecimalException as exc:
         raise FormulaError("invalid decimal arithmetic") from exc
     if len(stack) != 1:
@@ -184,25 +203,40 @@ def next_threshold(values: Sequence[Decimal], greater: bool = True) -> list[int 
     stack: list[int] = []
     result: list[int | None] = [None] * len(values)
     for i, value in enumerate(values):
-        while stack and (values[stack[-1]] < value if greater else values[stack[-1]] > value):
+        while stack and (
+            values[stack[-1]] < value if greater else values[stack[-1]] > value
+        ):
             result[stack.pop()] = i
         stack.append(i)
     return result
 
 
-def next_threshold_scan(values: Sequence[Decimal], greater: bool = True) -> list[int | None]:
-    return [next((j for j in range(i + 1, len(values))
-                  if (values[j] > value if greater else values[j] < value)), None)
-            for i, value in enumerate(values)]
+def next_threshold_scan(
+    values: Sequence[Decimal], greater: bool = True
+) -> list[int | None]:
+    return [
+        next(
+            (
+                j
+                for j in range(i + 1, len(values))
+                if (values[j] > value if greater else values[j] < value)
+            ),
+            None,
+        )
+        for i, value in enumerate(values)
+    ]
 
 
 class MinStack:
     """Track minimum balance without scanning the transaction history."""
+
     def __init__(self) -> None:
         self._items: list[tuple[Decimal, Decimal]] = []
 
     def push(self, value: Decimal) -> None:
-        self._items.append((value, min(value, self._items[-1][1]) if self._items else value))
+        self._items.append(
+            (value, min(value, self._items[-1][1]) if self._items else value)
+        )
 
     def pop(self) -> Decimal:
         return self._items.pop()[0]
@@ -216,8 +250,15 @@ def main() -> None:
     parser.add_argument("--formula", default="revenue - cost - refund + revenue * fee")
     args = parser.parse_args()
     # Deterministic fictional accounting data, currency units.
-    variables = {k: Decimal(v) for k, v in
-                 {"revenue": "125000.00", "cost": "80000.00", "refund": "1500.00", "fee": "0.025"}.items()}
+    variables = {
+        k: Decimal(v)
+        for k, v in {
+            "revenue": "125000.00",
+            "cost": "80000.00",
+            "refund": "1500.00",
+            "fee": "0.025",
+        }.items()
+    }
     try:
         postfix = infix_to_postfix(args.formula)
         prefix = postfix_to_prefix(postfix)

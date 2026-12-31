@@ -1,16 +1,21 @@
 """Independent array algorithms; indexing is zero-based and ranges half-open."""
+
 from bisect import bisect_left
-from math import isqrt
 from collections.abc import Callable, Sequence
+from math import isqrt
 
 
 def linear_search(a: Sequence[int], target: int) -> int:
     return next((i for i, x in enumerate(a) if x == target), -1)
 
 
-def binary_search(a: Sequence[int], target: int, lo: int = 0, hi: int | None = None) -> int:
+def binary_search(
+    a: Sequence[int], target: int, lo: int = 0, hi: int | None = None
+) -> int:
     """First matching index in sorted input."""
     hi = len(a) if hi is None else hi
+    if not 0 <= lo <= hi <= len(a):
+        raise IndexError("invalid half-open search interval")
     stop = hi
     while lo < hi:
         mid = (lo + hi) // 2
@@ -21,16 +26,21 @@ def binary_search(a: Sequence[int], target: int, lo: int = 0, hi: int | None = N
     return lo if lo < stop and a[lo] == target else -1
 
 
-def binary_recursive(a: Sequence[int], target: int, lo: int = 0, hi: int | None = None) -> int:
+def binary_recursive(
+    a: Sequence[int], target: int, lo: int = 0, hi: int | None = None
+) -> int:
     hi = len(a) if hi is None else hi
+    if not 0 <= lo <= hi <= len(a):
+        raise IndexError("invalid half-open search interval")
     stop = hi
 
     def lower(left: int, right: int) -> int:
         if left >= right:
             return left
         mid = (left + right) // 2
-        return lower(mid+1,right) if a[mid]<target else lower(left,mid)
-    index = lower(lo,hi)
+        return lower(mid + 1, right) if a[mid] < target else lower(left, mid)
+
+    index = lower(lo, hi)
     return index if index < stop and a[index] == target else -1
 
 
@@ -72,7 +82,7 @@ def rotated_search(a: Sequence[int], target: int) -> int:
 def ternary_search(a: Sequence[int], target: int) -> int:
     lo, hi = 0, len(a) - 1
     while lo <= hi:
-        m1, m2 = lo + (hi-lo)//3, hi - (hi-lo)//3
+        m1, m2 = lo + (hi - lo) // 3, hi - (hi - lo) // 3
         if a[m1] == target:
             return m1
         if a[m2] == target:
@@ -94,19 +104,19 @@ def exponential_search(a: Sequence[int], target: int) -> int:
     bound = 1
     while bound < len(a) and a[bound] < target:
         bound *= 2
-    return binary_search(a, target, bound//2, min(bound+1, len(a)))
+    return binary_search(a, target, bound // 2, min(bound + 1, len(a)))
 
 
 def two_sum_sorted(a: Sequence[int], target: int) -> tuple[int, int] | None:
-    l, r = 0, len(a)-1
-    while l < r:
-        total = a[l]+a[r]
+    left_pointer, right_pointer = 0, len(a) - 1
+    while left_pointer < right_pointer:
+        total = a[left_pointer] + a[right_pointer]
         if total == target:
-            return l,r
+            return left_pointer, right_pointer
         if total < target:
-            l += 1
+            left_pointer += 1
         else:
-            r -= 1
+            right_pointer -= 1
     return None
 
 
@@ -116,9 +126,9 @@ def sliding_max_sum(a: Sequence[int], k: int) -> tuple[int, int]:
     total = best = sum(a[:k])
     start = 0
     for i in range(k, len(a)):
-        total += a[i] - a[i-k]
+        total += a[i] - a[i - k]
         if total > best:
-            best, start = total, i-k+1
+            best, start = total, i - k + 1
     return start, best
 
 
@@ -135,8 +145,8 @@ def kadane(a: Sequence[int]) -> tuple[int, int, int]:
         else:
             cur += x
         if cur > best:
-            best, left, right = cur, start, i+1
-    return left,right,best
+            best, left, right = cur, start, i + 1
+    return left, right, best
 
 
 def rotate(a: Sequence[int], k: int) -> list[int]:
@@ -151,7 +161,7 @@ def transpose(matrix: Sequence[Sequence[int]]) -> list[list[int]]:
         return []
     if any(len(row) != len(matrix[0]) for row in matrix):
         raise ValueError("ragged matrix")
-    return [list(col) for col in zip(*matrix)]
+    return [list(col) for col in zip(*matrix, strict=True)]
 
 
 def rotate_matrix(matrix: Sequence[Sequence[int]]) -> list[list[int]]:
@@ -161,11 +171,11 @@ def rotate_matrix(matrix: Sequence[Sequence[int]]) -> list[list[int]]:
 
 def bubble_sort(a):
     a = list(a)
-    for hi in range(len(a)-1, 0, -1):
+    for hi in range(len(a) - 1, 0, -1):
         changed = False
         for j in range(hi):
-            if a[j] > a[j+1]:
-                a[j], a[j+1] = a[j+1], a[j]
+            if a[j] > a[j + 1]:
+                a[j], a[j + 1] = a[j + 1], a[j]
                 changed = True
         if not changed:
             break
@@ -175,121 +185,151 @@ def bubble_sort(a):
 def selection_sort(a):
     a = list(a)
     for i in range(len(a)):
-        m = min(range(i,len(a)), key=a.__getitem__)
+        m = min(range(i, len(a)), key=a.__getitem__)
         a[i], a[m] = a[m], a[i]
     return a
 
 
 def insertion_sort(a):
     a = list(a)
-    for i in range(1,len(a)):
-        x,j = a[i],i-1
+    for i in range(1, len(a)):
+        x, j = a[i], i - 1
         while j >= 0 and a[j] > x:
-            a[j+1] = a[j]
+            a[j + 1] = a[j]
             j -= 1
-        a[j+1] = x
+        a[j + 1] = x
     return a
 
 
 def merge_sort(a):
     if len(a) < 2:
         return list(a)
-    mid = len(a)//2
-    left,right = merge_sort(a[:mid]),merge_sort(a[mid:])
-    out=[]; i=j=0
-    while i<len(left) and j<len(right):
+    mid = len(a) // 2
+    left, right = merge_sort(a[:mid]), merge_sort(a[mid:])
+    out = []
+    i = j = 0
+    while i < len(left) and j < len(right):
         if left[i] <= right[j]:
-            out.append(left[i]); i+=1
+            out.append(left[i])
+            i += 1
         else:
-            out.append(right[j]); j+=1
-    return out+left[i:]+right[j:]
+            out.append(right[j])
+            j += 1
+    return out + left[i:] + right[j:]
 
 
 def partition(a, lo, hi):
-    pivot = a[(lo+hi)//2]
-    lt, i, gt = lo,lo,hi
-    while i<=gt:
+    pivot = a[(lo + hi) // 2]
+    lt, i, gt = lo, lo, hi
+    while i <= gt:
         if a[i] < pivot:
-            a[i],a[lt]=a[lt],a[i]; i+=1; lt+=1
+            a[i], a[lt] = a[lt], a[i]
+            i += 1
+            lt += 1
         elif a[i] > pivot:
-            a[i],a[gt]=a[gt],a[i]; gt-=1
+            a[i], a[gt] = a[gt], a[i]
+            gt -= 1
         else:
-            i+=1
-    return lt,gt
+            i += 1
+    return lt, gt
 
 
 def quicksort(a):
-    a=list(a); stack=[(0,len(a)-1)]
+    a = list(a)
+    stack = [(0, len(a) - 1)]
     while stack:
-        lo,hi=stack.pop()
-        if lo<hi:
-            lt,gt=partition(a,lo,hi)
-            stack.extend(((lo,lt-1),(gt+1,hi)))
+        lo, hi = stack.pop()
+        if lo < hi:
+            lt, gt = partition(a, lo, hi)
+            stack.extend(((lo, lt - 1), (gt + 1, hi)))
     return a
 
 
-def quickselect(a,k):
-    if not 0<=k<len(a):
+def quickselect(a, k):
+    if not 0 <= k < len(a):
         raise IndexError(k)
-    a=list(a); lo,hi=0,len(a)-1
-    while lo<=hi:
-        lt,gt=partition(a,lo,hi)
-        if k<lt: hi=lt-1
-        elif k>gt: lo=gt+1
-        else: return a[k]
+    a = list(a)
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        lt, gt = partition(a, lo, hi)
+        if k < lt:
+            hi = lt - 1
+        elif k > gt:
+            lo = gt + 1
+        else:
+            return a[k]
     raise AssertionError("unreachable")
 
 
 def heap_sort(a):
-    a=list(a)
-    def sift(i,n):
-        while 2*i+1<n:
-            j=2*i+1
-            if j+1<n and a[j+1]>a[j]: j+=1
-            if a[i]>=a[j]: break
-            a[i],a[j]=a[j],a[i]; i=j
-    for i in range(len(a)//2-1,-1,-1):
-        sift(i,len(a))
-    for n in range(len(a)-1,0,-1):
-        a[0],a[n]=a[n],a[0]; sift(0,n)
+    a = list(a)
+
+    def sift(i, n):
+        while 2 * i + 1 < n:
+            j = 2 * i + 1
+            if j + 1 < n and a[j + 1] > a[j]:
+                j += 1
+            if a[i] >= a[j]:
+                break
+            a[i], a[j] = a[j], a[i]
+            i = j
+
+    for i in range(len(a) // 2 - 1, -1, -1):
+        sift(i, len(a))
+    for n in range(len(a) - 1, 0, -1):
+        a[0], a[n] = a[n], a[0]
+        sift(0, n)
     return a
 
 
 def counting_sort(a, max_span=1_000_000):
-    if not a: return []
-    lo,hi=min(a),max(a)
-    if hi-lo+1>max_span: raise ValueError("value span too wide for counting sort")
-    count=[0]*(hi-lo+1)
-    for x in a: count[x-lo]+=1
-    return [i+lo for i,n in enumerate(count) for _ in range(n)]
+    if not a:
+        return []
+    lo, hi = min(a), max(a)
+    if hi - lo + 1 > max_span:
+        raise ValueError("value span too wide for counting sort")
+    count = [0] * (hi - lo + 1)
+    for x in a:
+        count[x - lo] += 1
+    return [i + lo for i, n in enumerate(count) for _ in range(n)]
 
 
 def radix_sort(a):
-    if not a: return []
-    lo=min(a); values=[x-lo for x in a]
-    exp=1; maximum=max(values)
-    while maximum//exp:
-        buckets=[[] for _ in range(10)]
-        for x in values: buckets[(x//exp)%10].append(x)
-        values=[x for b in buckets for x in b]; exp*=10
-    return [x+lo for x in values]
+    if not a:
+        return []
+    lo = min(a)
+    values = [x - lo for x in a]
+    exp = 1
+    maximum = max(values)
+    while maximum // exp:
+        buckets = [[] for _ in range(10)]
+        for x in values:
+            buckets[(x // exp) % 10].append(x)
+        values = [x for b in buckets for x in b]
+        exp *= 10
+    return [x + lo for x in values]
 
 
 def bucket_sort(a):
-    if not a: return []
-    lo, hi=min(a),max(a)
-    if lo==hi: return list(a)
-    n=max(1,isqrt(len(a)))
-    buckets=[[] for _ in range(n)]
-    for x in a: buckets[min(n-1,(x-lo)*n//(hi-lo+1))].append(x)
+    if not a:
+        return []
+    lo, hi = min(a), max(a)
+    if lo == hi:
+        return list(a)
+    n = max(1, isqrt(len(a)))
+    buckets = [[] for _ in range(n)]
+    for x in a:
+        buckets[min(n - 1, (x - lo) * n // (hi - lo + 1))].append(x)
     return [x for b in buckets for x in insertion_sort(b)]
 
 
 def lis_length(a):
     """Patience-style tails array; replace first >= x for strict subsequence."""
-    tails=[]
+    tails = []
     for x in a:
-        i=bisect_left(tails,x)
-        if i==len(tails): tails.append(x)
-        else: tails[i]=x
+        i = bisect_left(tails, x)
+        if i == len(tails):
+            tails.append(x)
+        else:
+            tails[i] = x
     return len(tails)

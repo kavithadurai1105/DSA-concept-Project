@@ -1,0 +1,2 @@
+# Optional development tooling; demos and unit tests do not require Ruff.
+ruff==0.17.8

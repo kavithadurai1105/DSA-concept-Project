@@ -1,5 +1,5 @@
 2000 insertions after a maintained cursor; setup excluded; median of 3 runs (ms)
 n,list_ms,linked_ms
-1000,0.688,1.507
-10000,15.223,1.440
-50000,27.766,1.068
+1000,1.066,1.309
+10000,5.572,1.686
+50000,44.546,3.954

@@ -20,12 +20,12 @@ python benchmark.py
 | source, target | Zero-based site IDs in the range 0..nodes-1 |
 | cost | Nonnegative integer cost units; not a commercial quote |
 
-The default generator uses seed 42 to create a chain plus random distinct undirected links with synthetic costs. The sample CSV is wholly invented for teaching, not actual carrier infrastructure. Node count is supplied explicitly so isolated sites are included. For real planning, replace the CSV with authorised engineering estimates validated for topology, rights of way, capacity, and geographic constraints; none are assumed here.
+The default generator uses seed 42 to create a chain plus random distinct undirected links with synthetic costs. The sample CSV contains synthetic candidate links, not actual carrier infrastructure. Duplicate or reversed parallel edges are allowed; the least-cost useful edge is selected, and self-loops are rejected by the forest construction. Malformed CSV records and out-of-range nodes are rejected. Node count is supplied explicitly so isolated sites are included. For real planning, replace the CSV with authorised engineering estimates validated for topology, rights of way, capacity, and geographic constraints; none are assumed here.
 
-### Example verified result
+### Verified synthetic result
 With 100 nodes and default seed, 399 candidate links produce 99 selected links, cost 5031 cost units and one connected component. Processing the full candidate graph yields 300 redundant (cycle-forming) links. Prim independently agrees. This is a synthetic output, not a real engineering forecast.
 
-## Implementation and reasoning
+## Algorithm design
 1. **DSU:** initialize each site as its own parent. Find uses path halving (a path compression variant); union supports attaching by component size or rank.
 2. **Components and cycle detection:** a link is redundant when its endpoints already have the same representative.
 3. **Kruskal:** sort by ascending cost, accept edges only when they connect separate components.
@@ -35,8 +35,8 @@ With 100 nodes and default seed, 399 candidate links produce 99 selected links, 
 |---|---|---|
 | Naive component relabel | O(V) per successful union | O(V) |
 | Union-Find (rank or size + compression) | Amortized O(α(V)) per operation | O(V) |
-| Kruskal | O(E log E) | O(V+E) |
-| Lazy heap Prim | O((V+E) log(E+1)) | O(V+E) |
+| Kruskal | O(V + E log(E+1)) | O(V+E) |
+| Lazy heap Prim | O(V + E log(E+1)) | O(V+E) |
 
 α is the inverse Ackermann function, effectively very small for practical sizes. Prim uses a forest loop for disconnected input. Neither method optimizes capacity, redundancy for resilience, latency, or engineering constraints; connectivity at minimum cost may be insufficient for a production network.
 

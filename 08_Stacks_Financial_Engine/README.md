@@ -1,5 +1,5 @@
 # Financial Formula Validation Engine
-**Status:** Runnable learning implementation, not production accounting software.
+**Status:** Portfolio reference implementation, not production accounting software.
 
 ## Business problem and design
 A finance team needs to check formulas before computing fictional ledger totals. Evaluating untrusted strings with Python's eval would expose code execution and make grammar validation hard. This engine tokenizes a small explicit arithmetic language, checks syntax and operator precedence with a shunting-yard stack, converts infix into postfix and prefix, then evaluates both safely. A secondary balance-monitoring example locates the next higher/lower observation and tracks minima as records are pushed and popped.
@@ -15,7 +15,7 @@ python benchmark.py
 The default result is 46625.00000 synthetic currency units. The CLI prints equivalent prefix/postfix forms and the balance indicators.
 
 ## Dataset and schema
-Inputs are deterministic synthetic demonstration records defined in main.py: revenue=125000.00, cost=80000.00, refund=1500.00 (fictional currency units), fee=0.025 (dimensionless). Daily balance sequence is synthetic and indexed by observation order. No real customer data, actual firm results, investment decisions or private data are used. Input formulas permit decimal literals, named Decimal variables, parentheses, unary +/-, binary + - * /; decimals use 28-digit arithmetic context. Scientific notation, functions, exponentiation and arbitrary code are rejected. Unknown variables, malformed expressions and division by zero raise FormulaError.
+Inputs are deterministic synthetic demonstration records defined in main.py: revenue=125000.00, cost=80000.00, refund=1500.00 (fictional currency units), fee=0.025 (dimensionless). Daily balance sequence is synthetic and indexed by observation order. No real customer data, actual firm results, investment decisions or private data are used. Input formulas permit decimal literals, named Decimal variables, parentheses, unary +/-, binary + - * /; arithmetic uses an explicit 28-digit Decimal context, independent of caller context. Scientific notation, functions, exponentiation and arbitrary code are rejected. Unknown variables, nonfinite values, malformed expressions and division by zero raise FormulaError.
 
 ## Algorithm choices
 - LIFO operator stack handles nested groups and precedence; unary operators associate right, binary operators associate left.

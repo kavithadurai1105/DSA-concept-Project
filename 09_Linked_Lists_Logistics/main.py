@@ -1,8 +1,10 @@
 """Synthetic logistics dispatch route manager; not a road navigation service."""
+
 from __future__ import annotations
-from dataclasses import dataclass
+
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field
 from random import Random
-from typing import Iterable, Iterator
 
 
 @dataclass(frozen=True, order=True)
@@ -21,14 +23,17 @@ class Node:
     value: Stop
     next: Node | None = None
     previous: Node | None = None
+    _owner: object | None = field(default=None, repr=False)
 
 
 class LinkedRoute:
     """Singly-, doubly-, or circular singly-linked dispatch list."""
+
     def __init__(self, stops: Iterable[Stop] = (), *, doubly=False, circular=False):
         if doubly and circular:
             raise ValueError("choose doubly or circular singly")
         self.head = self.tail = None
+        self._owner = object()
         self.doubly, self.circular, self.size = doubly, circular, 0
         for stop in stops:
             self.append(stop)
@@ -42,7 +47,7 @@ class LinkedRoute:
             node = node.next
 
     def append(self, stop: Stop) -> Node:
-        new = Node(stop)
+        new = Node(stop, _owner=self._owner)
         if not self.head:
             self.head = self.tail = new
         else:
@@ -66,8 +71,10 @@ class LinkedRoute:
         return None
 
     def insert_after_known(self, node: Node, stop: Stop) -> Node:
-        """O(1) with a valid node belonging to this list (caller precondition)."""
-        new = Node(stop, node.next)
+        """O(1) insertion; reject foreign or detached cursor nodes."""
+        if node._owner is not self._owner:
+            raise ValueError("cursor does not belong to this route")
+        new = Node(stop, node.next, _owner=self._owner)
         if self.doubly:
             new.previous = node
             if node.next:
@@ -108,6 +115,7 @@ class LinkedRoute:
                 self.tail.next = self.head
         self.size -= 1
         current.next = current.previous = None
+        current._owner = None
         return current.value
 
     def reverse_iterative(self) -> None:
@@ -133,12 +141,14 @@ class LinkedRoute:
             raise ValueError("recursive demo supports singly linear routes only")
         if self.size > 500:
             raise ValueError("use iterative reversal for routes over 500 stops")
+
         def visit(node, prev=None):
             if node is None:
                 return prev
             following = node.next
             node.next = prev
             return visit(following, node)
+
         self.head, self.tail = visit(self.head), self.head
 
     def middle(self) -> Stop | None:
@@ -199,8 +209,15 @@ def main():
     print("Reverse:", [s.stop_id for s in route])
     ring = LinkedRoute(generate_stops(3), circular=True)
     print("Circular route cycle entry:", floyd_cycle(ring.head).value.stop_id)
-    print("Merge:", [s.stop_id for s in merge_sorted(
-        LinkedRoute(generate_stops(2)), LinkedRoute([Stop(4, "OTHER")]))])
+    print(
+        "Merge:",
+        [
+            s.stop_id
+            for s in merge_sorted(
+                LinkedRoute(generate_stops(2)), LinkedRoute([Stop(4, "OTHER")])
+            )
+        ],
+    )
 
 
 if __name__ == "__main__":

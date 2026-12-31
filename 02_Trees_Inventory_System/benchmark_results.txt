@@ -1,7 +1,9 @@
 Seed 42, 25,000 synthetic stock values, 2,000 identical range queries; median of 5 runs
 Index creation excluded (measured separately below); milliseconds
-List sum: 251.593 ms
-Segment tree: 10.241 ms
-Fenwick tree: 14.283 ms
-Segment tree build: 20.430 ms
-Fenwick tree build: 95.595 ms
+List sum: 168.947 ms
+Prefix sum (static): 0.414 ms
+Segment tree: 7.304 ms
+Fenwick tree: 5.757 ms
+Prefix sum build: 1.197 ms
+Segment tree build: 5.985 ms
+Fenwick tree build: 40.305 ms

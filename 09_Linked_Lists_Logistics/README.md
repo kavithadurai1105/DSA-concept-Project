@@ -1,5 +1,5 @@
 # Logistics Dispatch Route Manager
-**Status:** Runnable learning implementation using synthetic dispatch records.
+**Status:** Portfolio reference implementation using synthetic dispatch records.
 
 ## Business problem
 A dispatcher maintains a route of scheduled stops. Rush orders and cancellations change the sequence; reversing a route or merging two ordered schedules is useful in a dispatch planning simulation. Linked lists allow a dispatcher already positioned at a known stop to insert the next stop without shifting all following entries.
@@ -19,13 +19,13 @@ No real courier or customer records are used. generate_stops(n, seed=42) creates
 
 ## Core implementation
 - LinkedRoute implements singly, doubly and circular singly-linked modes and maintains head, tail and size; circular iteration is bounded by size.
-- Insertion at a known node is O(1); the caller must supply a node from that route. Lookup by ID is O(n), therefore insertion/removal by ID is O(n). Tail append is O(1). Removing a singleton leaves both head and tail empty.
+- Insertion at a known node is O(1); the route rejects foreign or detached nodes using an ownership marker in constant time. Lookup by ID is O(n), therefore insertion/removal by ID is O(n). Tail append is O(1). Removing a singleton leaves both head and tail empty.
 - Reversal iterates through pointers in O(n) time/O(1) auxiliary space. Doubly-linked pointers are updated together; circular lists temporarily break and restore the ring.
-- Recursive reversal demonstrates the same logic with O(n) call stack, limited to linear singly-linked routes of at most 500 stops to avoid Python recursion limits.
+- Recursive reversal uses the same pointer logic with O(n) call stack, limited to linear singly-linked routes of at most 500 stops to avoid Python recursion limits.
 - Floyd's slow/fast pointers detect a cycle and find its entry in O(n) time/O(1) auxiliary memory. A circular route deliberately returns its head.
 - Middle lookup uses slow and fast pointers for linear routes (second middle for even n), or a bounded walk in circular mode. Merge consumes two sorted streams in O(n+m) time with O(n+m) output storage.
 
-## Companion curriculum lab (not dispatch features)
+## Standalone algorithm reference (not dispatch features)
 companion.py implements memoized Fibonacci, power-set subsets, permutations, combination sum, N-Queens, Sudoku, grid word search, rat-in-maze paths, and grid DP unique paths/minimum path sum. Fibonacci recursion satisfies F(n)=F(n-1)+F(n-2), and naïve recursion repeats subtrees; caching computes n distinct states. Backtracking branches into candidate choices, prunes invalid paths and undoes each choice. Subsets enumerate 2^n outputs, permutations n! (with duplicates if supplied duplicate values), N-Queens and other puzzles may be exponential; use small fixtures. Grid DP uses O(rows*columns) time and O(columns) rolling space for rectangular grids with right/down movements. Maze paths explore four directions without revisits. These are illustrative algorithms, not industrial routing algorithms.
 
 ## Benchmark and validation
@@ -33,4 +33,4 @@ benchmark.py compares 2,000 equivalent insertions after a known cursor in a Pyth
 
 ## Limitations
 
-This is a route sequence simulator, not a vehicle routing optimizer, spatial model, concurrency-safe dispatcher or live routing service. Real implementations would validate IDs and node membership, track capacity and time windows, and reconcile persisted updates. The explicit cursor-insertion API is intentionally low-level.
+This is a route sequence simulator, not a vehicle routing optimizer, spatial model, concurrency-safe dispatcher or live routing service. Production implementations would enforce unique stop IDs, track capacity and time windows, and reconcile persisted updates. The explicit cursor-insertion API is intentionally low-level.

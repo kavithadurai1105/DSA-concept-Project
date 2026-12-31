@@ -2,7 +2,7 @@
 
 ## Business problem
 
-A claim feed can replay a delivered event, legitimately update the same claim, or send conflicting content under an existing event or version. Reprocessing a replay creates duplicate work; treating every repeated claim ID as duplicate loses valid updates. This project distinguishes these cases and reports an auditable current-state snapshot. It is an educational simulation, not an adjudication or fraud prediction system.
+A claim feed can replay a delivered event, legitimately update the same claim, or send conflicting content under an existing event or version. Reprocessing a replay creates duplicate work; treating every repeated claim ID as duplicate loses valid updates. This project distinguishes these cases and reports an auditable current-state snapshot. It is an in-memory simulation, not an adjudication or fraud prediction system.
 
 ## Data and run
 
@@ -25,7 +25,7 @@ python benchmark.py
 python bit_lab.py
 ```
 
-Default observed output (before/after replay grouping the synthetic inputs are unchanged):
+Default observed output:
 
 ```text
 Events=1418, exact replays=143, event conflicts=0, version conflicts=25, current claims=975
@@ -39,13 +39,13 @@ Status counts: {'approved': 113, 'denied': 130, 'pending': 732}
 3. Ignore exact replays, quarantine affected claim IDs for conflicting event IDs or same-version different content, and retain highest numeric version elsewhere (identical ties break by event ID). No assumption about file order.
 4. Count statuses for the resulting current claim snapshot. ClaimCache demonstrates a bounded LRU cache for a static snapshot. A new audit requires a new cache.
 5. Compare a linear-scan baseline using the same policies to the chained index. Linear scan has O(n²) worst-case time; average indexed processing is O(n) for good distribution and typical bounded conflict groups, worst case O(n²) with collisions or concentrated conflicts. Both use O(n) memory. Hashing itself scales with key length.
-6. Compare collision handling: chaining, linear probing (primary clustering), quadratic probing (prime capacity, occupied fraction below 0.45), and double hashing (nonzero step modulo a prime). Open addressing uses tombstones for deletion. Resizing is O(n), expected constant amortized insertion under appropriate distribution. Worst-case individual lookup O(n).
+6. Compare collision handling: chaining, linear probing (primary clustering), quadratic probing (prime capacity, occupied fraction below 0.45), and double hashing (nonzero step modulo a prime). Open addressing uses tombstones for deletion, reuses vacant slots, and rebuilds at the same capacity when tombstones would exceed the occupancy threshold. Updating an existing entry does not trigger growth. Rebuilding costs O(capacity) on average; insertion is expected amortized constant time under suitable distribution, excluding key length and prime-capacity selection. Worst-case individual lookup O(n).
 7. Bit lab covers truth tables, bit masks, shifts, parity, powers of two, set-bit counting (Kernighan), subsets O(2^n n), bit access/update and XOR swap/unique. Python integers have variable width; negative right shift rounds down and NOT is defined as ~x = -x-1. XOR tricks have restrictions (single assumes all others pairwise cancel).
 
 ## Validation and limitations
 
-Seven unittest cases exercise replays, out-of-order versions, conflict quarantine, CSV roundtrip, cache bounds, hash variants, tombstones and bit operations. See [measured benchmark](benchmark_results.txt) for median of three end-to-end audits over equal fixed synthetic events after verifying equality. Timings use perf_counter; environment and Python version affect them, not production SLAs.
+Ten unittest cases exercise replays, out-of-order versions, conflict quarantine, CSV roundtrip, cache bounds, hash variants, tombstones, randomized operation sequences against a dictionary, bounded-capacity churn, malformed input and bit operations. See [measured benchmark](benchmark_results.txt) for median of three end-to-end audits over equal fixed synthetic events after verifying equality. Timings use Python 3.12.16 and perf_counter; environment and Python version affect them, not production SLAs.
 
-- Trade-off: maintain an index for repeated lookup at memory/rehashing cost. Python's native dict is usually faster than educational pure-Python tables.
+- Trade-off: maintain an index for repeated lookup at memory/rehashing cost. Python's native dict is usually faster than custom pure-Python tables.
 
 - Limitations: in-memory batch simulation, no distributed idempotency, no event-time SLA, no security-sensitive hash usage, no durable audit logs. Real use needs validated producer contracts, persistent transactions, retention, and privacy controls.

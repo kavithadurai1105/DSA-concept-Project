@@ -1,7 +1,7 @@
-1000 tokens | build 0.007370s | 150 prefix queries scan 0.021039s trie 0.001013s | 20.77x
-10000 tokens | build 0.133119s | 150 prefix queries scan 0.256145s trie 0.001497s | 171.07x
-30000 tokens | build 0.899324s | 150 prefix queries scan 0.760222s trie 0.002690s | 282.59x
-naive pattern search: 0.015712s
-kmp pattern search: 0.012769s
-rabin_karp pattern search: 0.061365s
-z_search pattern search: 0.050656s
+1000 tokens | build 0.009147s | 150 prefix queries scan 0.019953s trie 0.001296s | 15.40x
+10000 tokens | build 0.108408s | 150 prefix queries scan 0.188636s trie 0.001904s | 99.07x
+30000 tokens | build 0.855749s | 150 prefix queries scan 0.553012s trie 0.002753s | 200.90x
+naive pattern search: 0.012621s
+kmp pattern search: 0.012407s
+rabin_karp pattern search: 0.064408s
+z_search pattern search: 0.049540s

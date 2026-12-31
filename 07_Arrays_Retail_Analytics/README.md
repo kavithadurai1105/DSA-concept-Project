@@ -25,7 +25,7 @@ An online retailer must answer repeated date-range sales queries, identify the s
 | Customer ID | Nullable string identifier |
 | Country | Customer country |
 
-The loader also accepts common aliases InvoiceNo, UnitPrice and CustomerID. It counts malformed rows separately, retains otherwise valid lines with missing customer IDs and never silently deduplicates line items. Signed line value is Quantity × Price; a cancellation flag does not cause a second subtraction. Each line is rounded to integer pennies using half-even rounding before aggregation. Net line value is not recognized revenue, profit, or a reconciled accounting ledger. Days with no accepted recorded transactions are zero-filled between first and last valid dates; that does not prove the original data collection was complete. Date spans above 3660 days are refused.
+The loader also accepts common aliases InvoiceNo, UnitPrice and CustomerID. Ambiguous column aliases and duplicate headers are rejected; rows containing extra unlabelled values or invalid/unrepresentable amounts are counted separately. It retains otherwise valid lines with missing customer IDs and never silently deduplicates line items. Signed line value is Quantity × Price; a cancellation flag does not cause a second subtraction. Each line is rounded to integer pennies using half-even rounding before aggregation. Net line value is not recognized revenue, profit, or a reconciled accounting ledger. Days with no accepted recorded transactions are zero-filled between first and last valid dates; that does not prove the original data collection was complete. Date spans above 3660 days are refused.
 
 ## Run
 
@@ -50,17 +50,17 @@ The default demonstration requires no dependencies other than Python.
 
 ## Implementation
 
-1. **Validate input:** `retail.py` streams parsed rows and builds daily and country/day totals using integer pennies. Read the counts to understand what entered the KPI.
+1. **Validate input:** `retail.py` streams parsed rows and builds daily and country/day totals using integer pennies. The reported counts document which rows entered the KPI.
 2. **Represent the calendar:** a tuple stores dates; a list stores dynamic daily totals. `PrefixSales` snapshots the values in an immutable tuple and builds a cumulative sum array with initial zero.
-3. **Answer range queries:** the same half-open [start, end) range is answered by a per-day scan versus subtracting two prefix entries. The CLI reports their agreement. Its user-facing end date is inclusive.
+3. **Answer range queries:** the same half-open [start, end) range is answered by a per-day scan versus subtracting two prefix entries. The CLI reports their agreement. Its user-facing end date is inclusive; the date filters restrict the range-total metric only, while rolling and subsequence analyses use the entire calendar.
 4. **Rolling analysis:** sliding windows remove the oldest daily value and add the newest; Kadane's algorithm finds the largest contiguous deviation from the stated daily target. A positive deviation is above target, not profit. An all-negative interval still returns its least-bad day.
-5. **Other array operations:** two-pointer matching works on sorted integer totals (returns positions in sorted values, not original transaction IDs); static and dynamically extended difference arrays model hypothetical range additions, not actual corrections; matrices represent country/day totals and can transpose or rotate. Rotation is a general array exercise, not chronological reordering for reporting. LIS computes a strictly increasing subsequence of daily totals, not necessarily contiguous.
+5. **Other array operations:** two-pointer matching works on sorted integer totals (returns positions in sorted values, not original transaction IDs); static and dynamically extended difference arrays model hypothetical range additions, not actual corrections; matrices represent country/day totals and can transpose or rotate. Rotation is provided as an independent transformation and is not used to reorder chronological reports. LIS computes a strictly increasing subsequence of daily totals, not necessarily contiguous.
 6. **Compare engineering decisions:** search and sort implementations in `algorithms.py` are companion techniques. Tests validate expected outputs, repeated and missing values, empty arrays, negative values, range endpoints, and a CSV round-trip.
 7. **Benchmark:** `benchmark.py` times median of five runs with identical query/update workloads, and asserts matching outputs. It reports prefix preprocessing and aggregation separately. No artificial comparison of Excel loading against a cached index.
 
 ## Actual real-workbook validation (Python 3.12.16, openpyxl 3.1.5)
 
-The complete original-format XLSX workbook was read locally in read-only mode; raw data was not published. The CLI completed in approximately 105.5 seconds including reading, parsing and analysis.
+The complete original-format XLSX workbook was read locally in read-only mode; raw data was not published. The initial CLI run completed in approximately 105.5 seconds including reading, parsing and analysis. A second full run after the input-validation audit reproduced the reported metrics below.
 
 ```text
 Rows accepted=1,067,371, rejected=0, missing customers=243,007, cancellation flags=19,494
@@ -86,7 +86,7 @@ Strict increasing daily totals subsequence length: 22
 Country matrix: 179 x 3
 ```
 
-Measured timings for an 11,066-row synthetic stream and 4,000 queries/adjustments are in [BENCHMARK_RESULTS.txt](BENCHMARK_RESULTS.txt). On that run, indexing reduced range scan from 82.54 ms to 1.35 ms (about 61×), excluding the separately measured prefix build; batch difference arrays reduced adjustment time from 86.83 ms to 1.57 ms (about 55×). Results measure this actual environment and workload, not production service guarantees. For only one small query, building an index may cost more than scanning.
+Measured timings for an 11,066-row synthetic stream and 4,000 queries/adjustments are in [BENCHMARK_RESULTS.txt](BENCHMARK_RESULTS.txt). On that run, indexing reduced range scan from 81.69 ms to 1.33 ms (about 61×), excluding the separately measured prefix build; batch difference arrays reduced adjustment time from 84.34 ms to 1.03 ms (about 82×). Results measure this actual environment and workload, not production service guarantees. For only one small query, building an index may cost more than scanning.
 
 ## Complexity and tradeoffs
 
@@ -100,14 +100,14 @@ Let N = raw rows, n = calendar days, c = countries, q = queries, k = window widt
 | Sliding window / Kadane | O(n) | O(k) initial slice / O(1) |
 | Two pointers after sorting | O(n), sorting extra | O(1) |
 | Difference array m updates | O(m+n) | O(n) |
-| Static / dynamic extension | O(n) snapshots / amortized growth | O(n) |
+| Difference array extension by e days | O(e) amortized | O(e) additional |
 | Matrix transpose or rotation | O(nc) | O(nc) |
 | Linear search | O(n) | O(1) |
 | Binary search (iterative / recursive) | O(log n) | O(1) / O(log n) |
 | Binary search on answer | O(log R) predicate calls | O(1) plus predicate cost |
 | Rotated search | O(log n) distinct; O(n) with duplicate ambiguity | O(1) |
 | Ternary search on sorted array | O(log n) | O(1) |
-| Exponential search | O(log p) for first hit at position p; O(log n) worst | O(1) |
+| Exponential search | O(log(p+1)) for first hit at position p (constant for p=0); O(log n) worst | O(1) |
 | LIS tails | O(n log n) | O(n) |
 
 Sorting implementations return new arrays, so all allocate at least O(n) for output/copy. Stable means equal-key records preserve their original relative order; these scalar demos do not encode payloads. For record sorting use a proper stable key-based method or Python's built-in Timsort.

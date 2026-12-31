@@ -1,19 +1,23 @@
 """Graph representations and algorithms implemented without graph libraries."""
+
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Iterable
 from dataclasses import dataclass
-from heapq import heappush, heappop
+from heapq import heappop, heappush
 from math import inf, isfinite
-from typing import Iterable
+
 
 @dataclass(frozen=True)
 class Route:
     cost: float
     path: tuple[str, ...]
 
+
 class Graph:
     """A graph on string IDs. Parallel edges retain the minimum weight."""
+
     def __init__(self, *, directed: bool = True, weighted: bool = True) -> None:
         self.directed = directed
         self.weighted = weighted
@@ -49,14 +53,23 @@ class Graph:
         return vertices, matrix
 
     @classmethod
-    def from_matrix(cls, vertices: list[str], matrix: list[list[float | None]], *,
-                    directed: bool = True, weighted: bool = True) -> Graph:
-        if len(set(vertices)) != len(vertices) or len(matrix) != len(vertices) or any(
-            len(row) != len(vertices) for row in matrix
+    def from_matrix(
+        cls,
+        vertices: list[str],
+        matrix: list[list[float | None]],
+        *,
+        directed: bool = True,
+        weighted: bool = True,
+    ) -> Graph:
+        if (
+            len(set(vertices)) != len(vertices)
+            or len(matrix) != len(vertices)
+            or any(len(row) != len(vertices) for row in matrix)
         ):
             raise ValueError("invalid matrix dimensions or duplicate vertices")
-        if not directed and any(matrix[i][j] != matrix[j][i]
-                                for i in range(len(vertices)) for j in range(i)):
+        if not directed and any(
+            matrix[i][j] != matrix[j][i] for i in range(len(vertices)) for j in range(i)
+        ):
             raise ValueError("undirected matrix must be symmetric")
         graph = cls(directed=directed, weighted=weighted)
         for v in vertices:
@@ -100,6 +113,7 @@ class Graph:
                 g.add_edge(u, v, w)
         return g
 
+
 def bfs(g: Graph, start: str) -> dict[str, str | None]:
     g.require(start)
     parent: dict[str, str | None] = {start: None}
@@ -111,6 +125,7 @@ def bfs(g: Graph, start: str) -> dict[str, str | None]:
                 parent[v] = u
                 queue.append(v)
     return parent
+
 
 def dfs(g: Graph, start: str) -> list[str]:
     g.require(start)
@@ -126,6 +141,7 @@ def dfs(g: Graph, start: str) -> list[str]:
         stack.extend(reversed(g.adj[u]))
     return order
 
+
 def path_from(parent: dict[str, str | None], target: str) -> tuple[str, ...]:
     if target not in parent:
         return ()
@@ -136,10 +152,12 @@ def path_from(parent: dict[str, str | None], target: str) -> tuple[str, ...]:
         current = parent[current]
     return tuple(reversed(path))
 
+
 def fewest_hops(g: Graph, start: str, target: str) -> Route:
     g.require(target)
     path = path_from(bfs(g, start), target)
     return Route(len(path) - 1 if path else inf, path)
+
 
 def dijkstra(g: Graph, start: str, target: str, *, naive: bool = False) -> Route:
     """Same shortest path query, with either linear minimum scan or heap."""
@@ -177,6 +195,7 @@ def dijkstra(g: Graph, start: str, target: str, *, naive: bool = False) -> Route
                     heappush(heap, (alt, v))
     return Route(dist[target], path_from(parent, target))
 
+
 def components(g: Graph) -> list[set[str]]:
     """Weakly connected components, also valid on undirected graphs."""
     g = g.undirected()
@@ -188,6 +207,7 @@ def components(g: Graph) -> list[set[str]]:
             groups.append(group)
             seen.update(group)
     return groups
+
 
 def _finish_order(g: Graph) -> list[str]:
     seen = set()
@@ -208,6 +228,7 @@ def _finish_order(g: Graph) -> list[str]:
                 stack.append((child, iter(g.adj[child])))
     return finish
 
+
 def kosaraju(g: Graph) -> list[set[str]]:
     reverse = g.reverse()
     seen = set()
@@ -227,6 +248,7 @@ def kosaraju(g: Graph) -> list[set[str]]:
         result.append(group)
     return result
 
+
 def tarjan(g: Graph) -> list[set[str]]:
     """Recursive reference implementation for small/medium graphs."""
     indexes: dict[str, int] = {}
@@ -234,6 +256,7 @@ def tarjan(g: Graph) -> list[set[str]]:
     stack: list[str] = []
     on_stack: set[str] = set()
     result = []
+
     def visit(v: str) -> None:
         indexes[v] = low[v] = len(indexes)
         stack.append(v)
@@ -253,10 +276,12 @@ def tarjan(g: Graph) -> list[set[str]]:
                 if w == v:
                     break
             result.append(group)
+
     for v in g.adj:
         if v not in indexes:
             visit(v)
     return result
+
 
 def topological_kahn(g: Graph) -> list[str]:
     if not g.directed:
@@ -276,6 +301,7 @@ def topological_kahn(g: Graph) -> list[str]:
     if len(order) != len(g.adj):
         raise ValueError("directed cycle")
     return order
+
 
 def topological_dfs(g: Graph) -> list[str]:
     if not g.directed:
@@ -301,6 +327,7 @@ def topological_dfs(g: Graph) -> list[str]:
                 stack.append((v, iter(g.adj[v])))
     return list(reversed(order))
 
+
 def has_cycle(g: Graph) -> bool:
     if g.directed:
         try:
@@ -324,6 +351,7 @@ def has_cycle(g: Graph) -> bool:
                     return True
     return False
 
+
 def is_bipartite(g: Graph) -> bool:
     g = g.undirected()
     color = {}
@@ -342,6 +370,7 @@ def is_bipartite(g: Graph) -> bool:
                     return False
     return True
 
+
 def bellman_ford(g: Graph, start: str) -> dict[str, float]:
     g.require(start)
     dist = dict.fromkeys(g.adj, inf)
@@ -358,6 +387,7 @@ def bellman_ford(g: Graph, start: str) -> dict[str, float]:
     if any(dist[u] + w < dist[v] for u, v, w in edges):
         raise ValueError("reachable negative cycle")
     return dist
+
 
 def floyd_warshall(g: Graph) -> dict[str, dict[str, float]]:
     dist = {u: {v: 0 if u == v else inf for v in g.adj} for u in g.adj}

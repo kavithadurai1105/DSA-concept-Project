@@ -1,10 +1,10 @@
-# DSA syllabus coverage guide
+# Algorithm coverage reference
 
-This portfolio follows a nine-project structure (one primary data structure per industry project). Algorithm categories are integrated into projects; techniques that are not genuine business requirements are kept as small, separately testable companion demonstrations inside the relevant project. This prevents forcing unsuitable methods into an industry solution.
+The portfolio contains nine independent projects. Each applies a primary data structure to an industry problem. Algorithms outside the constraints of a business workflow are maintained as separately testable reference implementations.
 
 ## Data structures
 
-| Syllabus topic | Project | Techniques to explore in the project |
+| Data structure | Project | Techniques to explore in the project |
 |---|---|---|
 | Arrays | [07 Retail](07_Arrays_Retail_Analytics/) | Static and dynamic arrays; prefix sums and difference arrays; sliding window; two pointers; Kadane's algorithm; 2D arrays and matrix operations; rotation |
 | Disjoint set union | [05 Telecom](05_DSU_Telecom_Network/) | Union by rank/size; path compression; cycle detection; connected components; Kruskal's MST |
@@ -18,7 +18,7 @@ This portfolio follows a nine-project structure (one primary data structure per 
 
 ## Algorithm categories
 
-| Syllabus category | Project(s) | Techniques and variants |
+| Algorithm category | Project(s) | Techniques and variants |
 |---|---|---|
 | Bit manipulation | [03 Claims](03_Hash_Tables_Claims/) | AND, OR, XOR, NOT and truth tables; shifts; power-of-two test; Brian Kernighan bit counting; subset masks; XOR swap and single-number trick; get/set/clear/toggle bit; parity; multiply and divide by two |
 | Dynamic programming | [02 Inventory](02_Trees_Inventory_System/), [04 Library](04_Tries_Digital_Library/), [07 Retail](07_Arrays_Retail_Analytics/), [09 Logistics](09_Linked_Lists_Logistics/) | Memoization and tabulation; 0/1 and unbounded knapsack; LCS, LIS, Levenshtein distance; coin change (minimum coins and number of ways); subset sum and equal partition; matrix chain multiplication; palindrome partitioning; grid paths and minimum path sum; tree DP; Fibonacci pattern; intro state compression |
