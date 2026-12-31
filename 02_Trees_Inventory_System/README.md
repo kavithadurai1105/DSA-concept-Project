@@ -105,13 +105,6 @@ The core project uses tree DP for material rollup. The companion module covers m
 
 13 unittest cases passed on Python 3.12, including all four AVL rotation patterns, post-deletion balance checks, randomized range-update agreement, BOM repeated-SKU aggregation, cycle rejection, data roundtrip and DP examples. The benchmark uses the same seeded data and 2,000 ranges for each method, validates identical results, then reports median of five runs. Build costs are timed separately because index creation is not free. The observed timings in benchmark_results.txt depend on Python version, CPU and workload; they are **not** guaranteed speedups in production. For few short queries, plain list scans may outperform an index.
 
-## Interview defence
+## Limitations
 
-- Why AVL rather than plain BST? Sorted inserts can create linear-height BSTs; rotations preserve ordering and logarithmic height.
-- Why not a hash table? A hash table gives fast exact lookup but has no inherent sorted traversal or range order.
-- When prefer Fenwick over segment? Prefix-sum arithmetic with compact storage; segment trees can generalize to other associative aggregations and lazy range operations.
-- Why occurrence IDs? Two bolts under different assemblies represent separate demands even if SKU matches.
-- How avoid misreporting shortages? Aggregate leaf quantities per SKU before comparing inventory; account for reservations and safety stock if added later.
-- Why distinguish 0/1 and unbounded knapsack loop directions? Backward capacity iteration prevents reusing a 0/1 item, whereas forward iteration permits it.
-
-Limits: in-memory and single-threaded; recursive unbalanced BST/deep BOM can exceed Python recursion limits, no persistence or concurrency; stock updates are simulations; no purchase-order optimization, labor costs, reservation or production control. Always validate real source data and business requirements before adopting these algorithms.
+in-memory and single-threaded; recursive unbalanced BST/deep BOM can exceed Python recursion limits, no persistence or concurrency; stock updates are simulations; no purchase-order optimization, labor costs, reservation or production control. Always validate real source data and business requirements before adopting these algorithms.

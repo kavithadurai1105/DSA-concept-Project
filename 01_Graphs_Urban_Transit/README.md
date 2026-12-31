@@ -86,15 +86,6 @@ Directed/undirected and weighted/unweighted graph options, adjacency conversion,
 
 Run `python benchmark.py` to compare the same route query on deterministic sparse synthetic graphs. Both implementations return the same answer before timing. Measurements are median of five runs and exclude graph construction. See [actual benchmark results](benchmark_results.txt); timing depends on hardware and load. For tiny graphs, a simple scan may be sufficient. All-vertex initialization and negative-weight validation are included in both methods.
 
-## Interview questions
-
-- Why use an adjacency list? A transit graph is sparse; a V×V matrix stores mostly nonexistent connections.
-- BFS or Dijkstra? BFS minimizes hops; Dijkstra minimizes total nonnegative weight.
-- Why not Dijkstra with negative weights? A settled vertex may later need a smaller distance; Bellman–Ford can relax edges repeatedly and flag reachable negative cycles.
-- What changes when the dataset grows 100×? Matrix storage grows quadratically; heap processing better fits sparse graph queries. Trip grouping may dominate loader memory, so partition by trip or route.
-- What if the station is closed but express trains pass through? Access closure and track blocking are different; our node removal is explicitly a simplified demonstration.
-- Why validate before benchmarking? Comparisons of algorithms that solve different problems or yield different results are not meaningful.
-
 ## Repository files
 
 - `graph.py`: graph representations and algorithm implementations

@@ -28,9 +28,6 @@ For n tokens, conversion/evaluation is O(n) stack operations and O(n) memory (de
 ## Analysis and measured benchmarking
 Run benchmark.py; benchmark_results.txt records an actual run. Both approaches receive the same descending deterministic values; outputs are asserted equal before timing. Median of three timed executions, no universal performance guarantee. Descending values intentionally stress next-higher scans; other sequences may favor a short early scan. Tests cover malformed grammar, associativity, unary signs, Decimal arithmetic, prefix equivalence, strict thresholds and duplicate minimum handling.
 
-## Limitations & interview guide
+## Limitations
+
 This is a narrow grammar and does not implement tax rules, account currency conversion, company-specific rounding or real-time alerts. A deployed service would bound expression lengths, vet business rules, use explicit money units and require independent review.
-1. Why does multiplication pop before a lower-precedence addition?
-2. Why does right associativity matter for chained unary signs?
-3. Why is the monotonic stack linear despite a nested while loop?
-4. Why keep a minimum at every depth instead of one shared value?

@@ -38,7 +38,7 @@ python main.py --text alice.txt --prefix won --spell alce
 
 Observed 30,478 tokens and 3,000 distinct terms, including unfiltered Gutenberg boilerplate. Prefix results were `won` (26), `wonder` (18), `wondering` (7), `wonderland` (7) and `wonderful` (2); the highest-ranked spelling suggestion was `alice` (edit distance 1, frequency 399). The counts depend on the exact edition and tokenizer. The source file is not included in this repository.
 
-## Explain → implement → analyze
+## Implementation
 
 1. Normalize input and count terms. Build a character trie with a frequency at each terminal node.
 2. Insertion and exact lookup follow a path: O(L) time for word length L, assuming expected constant-time child dictionaries. Index memory O(S) for S total distinct characters stored, at a higher per-character cost than a simple dictionary.
@@ -51,11 +51,6 @@ Observed 30,478 tokens and 3,000 distinct terms, including unfiltered Gutenberg 
 
 Eight unittest cases exercise exact/prefix/spelling lookups, text ingestion, randomized algorithm equivalence for all substring matchers including overlapping and empty patterns, companion DP/strings, minimum-cut palindrome partitioning checked against exhaustive short binary strings, and longest-prefix IP routing. [Measured timings](benchmark_results.txt) are from actual runs using Python 3.12 on the development environment. Prefix benchmark compares identical 150 queries with matching outputs; trie build time is reported separately. The substring benchmark verifies equal matches and reports median of three passes. Pure-Python algorithms can be slower than CPython's native operations despite their asymptotic bounds. Figures vary by hardware and workload; no claims about production latency.
 
-## Interview guide
+## Limitations
 
-- Why not just use a hash table? Exact lookup is efficient with either, but a trie enumerates vocabulary branches with a prefix instead of scanning all keys.
-- Why compare candidates on hash equality? Different strings can collide.
-- Why use DP for minimum palindrome cuts? Reuse palindrome-interval checks and optimal prefix partitions; enumerating every partition can require exponentially many outputs.
-- Why are substring and subsequence distinct? Substring is contiguous; subsequence preserves order but may skip characters.
-- What goes wrong at scale? Memory per trie node, broad prefixes, unbounded spell search and exponential palindrome partitions. Production choices include compact/radix tries, caching top completions, bounded candidate heaps, incremental indexing and language-aware tokenization.
-- Limitations: ASCII-focused tokenizer; no fuzzy transposition, stemming, multilingual normalization, phrase/document relevance, incremental persistence or real-world traffic measurement.
+ASCII-focused tokenizer; no fuzzy transposition, stemming, multilingual normalization, phrase/document relevance, incremental persistence or real-world traffic measurement.

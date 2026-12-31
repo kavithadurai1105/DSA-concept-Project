@@ -64,9 +64,3 @@ This deliberately overloaded synthetic system demonstrates a trade-off: urgent w
 
 ### Benchmark
 [Actual measured run](BENCHMARK.txt) benchmarks list front removal vs deque popleft on identical integer queues, median of five, verifying equal sums. Time excludes queue generation and measures only draining, not the entire simulator. In this run, draining 30,000 records took 0.094530 s with a list and 0.001899 s with a deque. Results depend on machine and workload.
-
-### Interview guide
-- Why use a heap instead of sorting pending tasks every dispatch?
-- Why can FIFO make urgent tasks wait? What is starvation, and how could aging address it?
-- When can a greedy algorithm be globally optimal? Give an example where local choice fails.
-- Why can't scheduled flight arrival data tell us actual ground-service duration?

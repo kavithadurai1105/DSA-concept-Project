@@ -31,10 +31,6 @@ companion.py implements memoized Fibonacci, power-set subsets, permutations, com
 ## Benchmark and validation
 benchmark.py compares 2,000 equivalent insertions after a known cursor in a Python list versus a linked list. Both start at the same position, setup excluded, and final routes are checked for identical order. benchmark_results.txt records actual median timings of three trials. Linked nodes incur allocation and pointer overhead; Python lists can win for small workloads and random indexing. Results are machine-specific and the comparison does not claim lookup by ID is constant time.
 
-## Limitations and interview guide
+## Limitations
+
 This is a route sequence simulator, not a vehicle routing optimizer, spatial model, concurrency-safe dispatcher or live routing service. Real implementations would validate IDs and node membership, track capacity and time windows, and reconcile persisted updates. The explicit cursor-insertion API is intentionally low-level.
-1. When does a linked route outperform a Python list, and why might a list win?
-2. What precondition makes cursor insertion O(1)?
-3. Why does Floyd's method work in a cyclic list, and how does it locate the entry?
-4. Why does recursive reversal need more memory than iterative reversal?
-5. Why is sorted merging O(n+m) rather than repeatedly sorting?

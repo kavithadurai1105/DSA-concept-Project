@@ -51,14 +51,8 @@ The project guides document public-data sources and local loaders where availabl
 
 Benchmarks compare defined workloads on the same inputs. Recorded timings are machine-specific examples, not guarantees of performance in production. The projects are educational prototypes and simulations, not production deployments.
 
-## Learning and technical defense
+## Engineering validation
 
-For each project:
+Each project documents its business problem, input data, design choices, complexity and trade-offs. The demos, unit tests and benchmarks provide reproducible checks for the implementations.
 
-1. Explain the business problem and input data.
-2. Compare straightforward and optimized implementations.
-3. Run the demo and unit tests, including failure cases.
-4. Explain data structure choices, time/space complexity and trade-offs.
-5. Run the benchmark and interpret the measured results.
-
-See [Verification results](VERIFICATION.md) for executed checks. The portfolio is designed as a foundation for practical Python and AI/ML engineering work; understanding and explaining the code is a separate learning milestone.
+See [Verification results](VERIFICATION.md) for executed checks. The portfolio is designed as a foundation for practical Python and AI/ML engineering work;

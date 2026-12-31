@@ -32,7 +32,7 @@ Events=1418, exact replays=143, event conflicts=0, version conflicts=25, current
 Status counts: {'approved': 113, 'denied': 130, 'pending': 732}
 ```
 
-## Explain → implement → analyze
+## Implementation
 
 1. Validate input IDs, statuses and quantities; define what one event and one claim mean.
 2. Hash event IDs with deterministic UTF-8 FNV-1a. A separate hash keyed by claim plus version detects contradictory version content. Chaining compares full keys; hash collisions are not business duplicates.
@@ -42,12 +42,10 @@ Status counts: {'approved': 113, 'denied': 130, 'pending': 732}
 6. Compare collision handling: chaining, linear probing (primary clustering), quadratic probing (prime capacity, occupied fraction below 0.45), and double hashing (nonzero step modulo a prime). Open addressing uses tombstones for deletion. Resizing is O(n), expected constant amortized insertion under appropriate distribution. Worst-case individual lookup O(n).
 7. Bit lab covers truth tables, bit masks, shifts, parity, powers of two, set-bit counting (Kernighan), subsets O(2^n n), bit access/update and XOR swap/unique. Python integers have variable width; negative right shift rounds down and NOT is defined as ~x = -x-1. XOR tricks have restrictions (single assumes all others pairwise cancel).
 
-## Evidence and interview defence
+## Validation and limitations
 
 Seven unittest cases exercise replays, out-of-order versions, conflict quarantine, CSV roundtrip, cache bounds, hash variants, tombstones and bit operations. See [measured benchmark](benchmark_results.txt) for median of three end-to-end audits over equal fixed synthetic events after verifying equality. Timings use perf_counter; environment and Python version affect them, not production SLAs.
 
-- Why not a set of claim IDs? Claims legitimately change; event ID and version serve different roles.
-- Is a matching hash proof of equality? No; compare full keys.
-- Why quarantine instead of latest-row-wins? Ordering is a business contract. Equal versions with different content are unresolved.
 - Trade-off: maintain an index for repeated lookup at memory/rehashing cost. Python's native dict is usually faster than educational pure-Python tables.
+
 - Limitations: in-memory batch simulation, no distributed idempotency, no event-time SLA, no security-sensitive hash usage, no durable audit logs. Real use needs validated producer contracts, persistent transactions, retention, and privacy controls.

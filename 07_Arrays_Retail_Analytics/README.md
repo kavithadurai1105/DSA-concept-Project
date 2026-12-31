@@ -9,7 +9,7 @@ An online retailer must answer repeated date-range sales queries, identify the s
 ## Dataset and reproducibility
 
 - Real source: Daqing Chen (2012), [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online%2Bretail%2Bii), DOI [10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D), CC BY 4.0.
-- UCI reports 1,067,371 transaction-line records over two years (December 2009–December 2011). The full workbook supplied by the learner was also processed successfully; see the validation results below.
+- UCI reports 1,067,371 transaction-line records over two years (December 2009–December 2011). The full source workbook was also processed successfully; see the validation results below.
 - Download the original workbook or export both sheets into a combined UTF-8 CSV with one header. XLSX uses optional `openpyxl` in read-only mode and processes both sheets. CSV uses the standard library.
 - The default demonstration generates **synthetic data** with a fixed random seed. This is reproducible without downloading a dataset, not a claim about the original retailer.
 - Do not commit raw data, personal information, or credentials. The synthetic generator deliberately avoids real customer identifiers.
@@ -48,7 +48,7 @@ python main.py --input /path/to/transactions.csv
 
 The default demonstration requires no dependencies other than Python.
 
-## Explain → implement → run → analyse
+## Implementation
 
 1. **Validate input:** `retail.py` streams parsed rows and builds daily and country/day totals using integer pennies. Read the counts to understand what entered the KPI.
 2. **Represent the calendar:** a tuple stores dates; a list stores dynamic daily totals. `PrefixSales` snapshots the values in an immutable tuple and builds a cumulative sum array with initial zero.
@@ -126,16 +126,6 @@ Sorting implementations return new arrays, so all allocate at least O(n) for out
 | Bucket | n+b / n+n²/b+b under uniform distribution / n² | Stable with stable within-bucket insertion | O(n+b) |
 
 Counting guards huge spans; radix handles negative integers by offset; bucket uses roughly sqrt(n) buckets. Binary, ternary, exponential and two-pointer methods require sorted input; binary-on-answer requires a monotone feasibility predicate. Numeric non-comparison sorts require integer values.
-
-## Interview guide
-
-1. **Why prefix sums?** A fixed daily array allows a one-time O(n) build and O(1) interval queries. Rebuilding after frequent point updates can be costly; a Fenwick or segment tree is preferable if updates and queries interleave often.
-2. **How do you prevent incorrect cancellations?** Preserve the observed quantity/price sign and count the invoice prefix separately for review; never subtract twice.
-3. **What changes if calendar data is incomplete?** Don't silently treat missing source coverage as zero revenue; validate coverage and retain an explicit quality indicator before publishing metrics.
-4. **Why use integer pennies?** Binary floating point can accumulate rounding errors. The documented line-rounding rule gives reproducible arithmetic.
-5. **Why benchmark the same daily array?** Separating ingestion from repeated computation isolates the algorithmic advantage without exaggerating speedup.
-6. **Can two pointers identify invoice duplicates?** No. It identifies value pairs in sorted totals; exact duplicate policy requires identifiers and business logic.
-7. **Why not use counting sort for every dataset?** A wide key span can make memory enormous. Comparison sorting is generally safer for unconstrained values.
 
 ## Limitations and next steps
 

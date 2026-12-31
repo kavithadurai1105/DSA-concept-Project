@@ -29,6 +29,6 @@ This portfolio follows a nine-project structure (one primary data structure per 
 | Sorting | [07 Retail](07_Arrays_Retail_Analytics/) | Bubble, selection, insertion, merge, quicksort/quickselect, heap, counting, radix and bucket sorts; stability and time/space trade-offs |
 | String algorithms | [04 Library](04_Tries_Digital_Library/) | Naive matching, KMP, rolling-hash Rabin–Karp, Z algorithm, longest common substring, longest palindromic substring, anagram detection, string hashing |
 
-## How to use this checklist
+## Implementation reference
 
-For each technique, read the implementation and its tests in the linked project. Run the project demo, explain why the algorithm suits the stated problem, identify its complexity and failure cases, and compare alternatives. A passed code test is evidence of implementation, not evidence of learner mastery. The project README explains which features are core and which are companion exercises.
+The project READMEs identify core features and standalone algorithm examples, with source files, complexity analysis and reproducible unit tests. See [verification results](VERIFICATION.md) for executed checks.

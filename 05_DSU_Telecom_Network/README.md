@@ -43,8 +43,6 @@ With 100 nodes and default seed, 399 candidate links produce 99 selected links, 
 ### Benchmark
 `benchmark.py` compares eager relabeling with Union-Find for the same fixed-seed link workload, including identical initializations, union operations and result assertions, excluding generation. See [BENCHMARK.txt](BENCHMARK.txt) for actual local Python 3.12 measurements (median of five, seconds; shared machine, not universal throughput).
 
-### Interview guide
-- Why does union-by-rank not equal union-by-size? Rank approximates tree depth; size measures membership.
-- Why does Kruskal skip edges within a component? Such an edge would introduce a cycle without connecting additional vertices.
-- Why compare cost, not edge identity, with Prim? Multiple equally optimal forests may exist.
-- What if a telecom site needs two independent paths? A spanning forest alone cannot deliver redundancy; extend with survivability constraints.
+### Limitations
+
+A minimum-cost spanning forest alone does not guarantee redundant connections. Network survivability requires additional constraints, including independent routes where necessary.
